@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#FF8FAB">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="우리딸수학">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="IMG_0596.png">
+<title>우리딸 수학 퀴즈 ✏️</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#FFF0F5;font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;overflow:hidden}
+#app{max-width:430px;margin:0 auto;height:100%;position:relative;overflow:hidden}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:20px 16px 24px;overflow-y:auto;opacity:0;transform:translateX(100%);transition:all .35s cubic-bezier(.4,0,.2,1);pointer-events:none}
+.screen.active{opacity:1;transform:translateX(0);pointer-events:all}
+.screen.exit{opacity:0;transform:translateX(-100%)}
+#confetti-canvas{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9999}
+
+/* Header */
+.top-bar{width:100%;display:flex;align-items:center;min-height:44px;margin-bottom:8px}
+.back-btn{background:none;border:none;font-size:26px;cursor:pointer;padding:4px 8px 4px 0;line-height:1}
+.top-title{font-size:18px;font-weight:700;color:#444;flex:1;text-align:center;padding-right:36px}
+
+/* Start screen */
+#screen-start{background:linear-gradient(160deg,#FFE4EC 0%,#FFF0C8 100%);justify-content:center;gap:16px}
+.app-title{font-size:28px;font-weight:900;color:#E84393;text-align:center;text-shadow:0 2px 8px rgba(232,67,147,.2)}
+.app-subtitle{font-size:14px;color:#888;text-align:center;margin-top:-8px}
+.student-btns{width:100%;display:flex;flex-direction:column;gap:12px;margin-top:8px}
+.btn-student{width:100%;padding:18px 24px;border:none;border-radius:20px;font-size:18px;font-weight:700;cursor:pointer;transition:transform .1s,box-shadow .1s;box-shadow:0 4px 16px rgba(0,0,0,.12)}
+.btn-student:active{transform:scale(.97)}
+.btn-student.hayun{background:linear-gradient(135deg,#FF8FAB,#FF6B9D);color:#fff}
+.btn-student.riha{background:linear-gradient(135deg,#7EC8E3,#4A9FBF);color:#fff}
+.btn-student .name{font-size:22px;display:block}
+.btn-student .grade{font-size:13px;opacity:.85;display:block;margin-top:2px}
+
+/* Unit screen */
+#screen-units{background:#FFF8FF;gap:12px}
+.search-box{width:100%;padding:12px 16px;border:2px solid #FFB3C6;border-radius:16px;font-size:16px;outline:none;background:#fff;color:#444;margin-bottom:4px}
+.search-box:focus{border-color:#FF6B9D}
+.unit-grid{width:100%;display:flex;flex-direction:column;gap:10px}
+.btn-unit{width:100%;padding:16px 20px;border:none;border-radius:16px;font-size:16px;font-weight:600;cursor:pointer;text-align:left;transition:transform .1s,box-shadow .1s;background:#fff;color:#444;border:2px solid #FFD6E0;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.btn-unit:active{transform:scale(.98)}
+.btn-unit .unit-icon{font-size:20px;margin-right:10px}
+.btn-unit.hidden{display:none}
+
+/* Difficulty screen */
+#screen-difficulty{background:linear-gradient(160deg,#FFF0C8 0%,#FFE4EC 100%);justify-content:center;gap:16px}
+.diff-unit-name{font-size:20px;font-weight:700;color:#444;text-align:center}
+.diff-btns{width:100%;display:flex;flex-direction:column;gap:12px;margin-top:8px}
+.btn-diff{width:100%;padding:20px;border:none;border-radius:20px;font-size:18px;font-weight:700;cursor:pointer;transition:transform .1s,box-shadow .1s;box-shadow:0 4px 16px rgba(0,0,0,.12)}
+.btn-diff:active{transform:scale(.97)}
+.btn-diff.easy{background:linear-gradient(135deg,#B5EAD7,#7EC8A0);color:#2D5A40}
+.btn-diff.medium{background:linear-gradient(135deg,#FFDAC1,#FFB085);color:#7A3000}
+
+/* Quiz screen */
+#screen-quiz{background:#FFF8FF;gap:0;padding-top:16px}
+.progress-wrap{width:100%;margin-bottom:12px}
+.progress-label{display:flex;justify-content:space-between;font-size:13px;color:#888;margin-bottom:6px}
+.progress-bar-bg{width:100%;height:10px;background:#FFD6E0;border-radius:10px;overflow:hidden}
+.progress-bar-fill{height:100%;background:linear-gradient(90deg,#FF8FAB,#FF4D94);border-radius:10px;transition:width .4s ease}
+.question-card{width:100%;background:#fff;border-radius:20px;padding:20px;box-shadow:0 4px 16px rgba(0,0,0,.08);margin-bottom:16px;min-height:80px}
+.question-text{font-size:18px;font-weight:600;color:#333;line-height:1.5;text-align:center}
+.choices{width:100%;display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+.btn-choice{width:100%;padding:16px 20px;border:2px solid #FFD6E0;border-radius:16px;background:#fff;font-size:16px;font-weight:600;color:#444;cursor:pointer;transition:all .15s;text-align:center}
+.btn-choice:active{transform:scale(.98)}
+.btn-choice.selected{border-color:#FF6B9D;background:#FFF0F5;color:#FF6B9D}
+.btn-choice.correct{border-color:#4CAF50;background:#E8F5E9;color:#2E7D32}
+.btn-choice.wrong{border-color:#EF5350;background:#FFEBEE;color:#C62828}
+.btn-choice:disabled{cursor:default}
+
+/* Feedback area */
+.feedback-area{width:100%;border-radius:20px;padding:16px 20px;margin-bottom:16px;display:none;animation:popIn .3s ease}
+.feedback-area.correct{background:#E8F5E9;border:2px solid #A5D6A7}
+.feedback-area.wrong{background:#FFEBEE;border:2px solid #FFCDD2}
+.feedback-icon{font-size:36px;text-align:center;display:block;margin-bottom:8px}
+.feedback-msg{font-size:16px;font-weight:700;text-align:center;margin-bottom:8px}
+.feedback-msg.correct{color:#2E7D32}
+.feedback-msg.wrong{color:#C62828}
+.feedback-courage{font-size:15px;font-weight:600;color:#E65100;text-align:center;margin-bottom:8px}
+.feedback-explain{font-size:14px;color:#555;line-height:1.6;text-align:left;background:#fff8;padding:10px;border-radius:10px}
+.btn-next{width:100%;padding:18px;border:none;border-radius:20px;background:linear-gradient(135deg,#FF8FAB,#FF4D94);color:#fff;font-size:18px;font-weight:700;cursor:pointer;box-shadow:0 4px 16px rgba(255,77,148,.3);transition:transform .1s;display:none}
+.btn-next:active{transform:scale(.98)}
+.btn-submit{width:100%;padding:18px;border:none;border-radius:20px;background:linear-gradient(135deg,#7EC8E3,#4A9FBF);color:#fff;font-size:18px;font-weight:700;cursor:pointer;box-shadow:0 4px 16px rgba(74,159,191,.3);transition:transform .1s}
+.btn-submit:active{transform:scale(.98)}
+.btn-submit:disabled{background:#ccc;box-shadow:none;cursor:default}
+
+/* Praise messages */
+.praise-texts{display:none}
+
+/* Results screen */
+#screen-results{background:linear-gradient(160deg,#FFF0C8 0%,#FFE4EC 100%);gap:12px}
+.result-score-card{width:100%;background:#fff;border-radius:24px;padding:24px;text-align:center;box-shadow:0 4px 20px rgba(0,0,0,.1);margin-top:8px}
+.result-score{font-size:52px;font-weight:900;color:#FF4D94}
+.result-score-label{font-size:16px;color:#888;margin-top:4px}
+.result-msg{font-size:18px;font-weight:700;color:#444;text-align:center}
+.wrong-review{width:100%;margin-top:8px}
+.wrong-review-title{font-size:16px;font-weight:700;color:#888;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.wrong-item{background:#fff;border-radius:16px;padding:16px;margin-bottom:10px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.wrong-item-q{font-size:15px;font-weight:600;color:#333;margin-bottom:6px}
+.wrong-item-ans{font-size:14px;color:#4CAF50;margin-bottom:4px}
+.wrong-item-my{font-size:14px;color:#EF5350;margin-bottom:8px}
+.wrong-item-exp{font-size:13px;color:#666;line-height:1.5;background:#f9f9f9;padding:8px;border-radius:8px}
+.btn-retry{width:100%;padding:18px;border:none;border-radius:20px;background:linear-gradient(135deg,#FF8FAB,#FF4D94);color:#fff;font-size:18px;font-weight:700;cursor:pointer;box-shadow:0 4px 16px rgba(255,77,148,.3);transition:transform .1s;margin-top:8px}
+.btn-retry:active{transform:scale(.98)}
+
+@keyframes popIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.bouncing{animation:bounce .6s ease infinite}
+
+/* Password screen */
+#screen-password{background:linear-gradient(160deg,#FFE4EC 0%,#FFF0C8 100%);justify-content:center;gap:20px}
+.pw-title{font-size:26px;font-weight:900;color:#E84393;text-align:center}
+.pw-subtitle{font-size:14px;color:#888;text-align:center;margin-top:-12px}
+.pw-dots{display:flex;gap:16px;justify-content:center;margin:8px 0}
+.pw-dot{width:18px;height:18px;border-radius:50%;background:#FFD6E0;transition:background .2s}
+.pw-dot.filled{background:#FF4D94}
+.pw-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%;max-width:280px}
+.pw-key{padding:18px 0;border:none;border-radius:16px;background:#fff;font-size:22px;font-weight:700;color:#444;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.1);transition:transform .1s,background .1s;border:2px solid #FFD6E0}
+.pw-key:active{transform:scale(.95);background:#FFF0F5}
+.pw-key.del{background:#FFE4EC;color:#FF4D94;border-color:#FFB3C6}
+.pw-error{font-size:14px;font-weight:600;color:#EF5350;text-align:center;min-height:20px;animation:shake .3s ease}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+/* Praise messages popup */
+.praise-popup{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(0);z-index:1000;background:#fff;border-radius:20px;padding:20px 28px;text-align:center;box-shadow:0 8px 32px rgba(0,0,0,.2);font-size:22px;font-weight:700;color:#FF4D94;transition:transform .3s cubic-bezier(.34,1.56,.64,1),opacity .3s;pointer-events:none;opacity:0}
+.praise-popup.show{transform:translate(-50%,-50%) scale(1);opacity:1}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="confetti-canvas"></canvas>
+  <div class="praise-popup" id="praise-popup"></div>
+
+  <!-- 비밀번호 화면 -->
+  <div class="screen active" id="screen-password">
+    <div class="pw-title">🔐 우리딸 수학 퀴즈</div>
+    <div class="pw-subtitle">비밀번호 4자리를 입력하세요</div>
+    <div class="pw-dots">
+      <div class="pw-dot" id="dot0"></div>
+      <div class="pw-dot" id="dot1"></div>
+      <div class="pw-dot" id="dot2"></div>
+      <div class="pw-dot" id="dot3"></div>
+    </div>
+    <div class="pw-error" id="pw-error"></div>
+    <div class="pw-pad">
+      <button class="pw-key" onclick="pwInput('1')">1</button>
+      <button class="pw-key" onclick="pwInput('2')">2</button>
+      <button class="pw-key" onclick="pwInput('3')">3</button>
+      <button class="pw-key" onclick="pwInput('4')">4</button>
+      <button class="pw-key" onclick="pwInput('5')">5</button>
+      <button class="pw-key" onclick="pwInput('6')">6</button>
+      <button class="pw-key" onclick="pwInput('7')">7</button>
+      <button class="pw-key" onclick="pwInput('8')">8</button>
+      <button class="pw-key" onclick="pwInput('9')">9</button>
+      <button class="pw-key del" onclick="pwDelete()">⌫</button>
+      <button class="pw-key" onclick="pwInput('0')">0</button>
+      <button class="pw-key del" onclick="pwClear()">✕</button>
+    </div>
+  </div>
+
+  <!-- 시작 화면 -->
+  <div class="screen" id="screen-start">
+    <div class="app-title">✏️ 우리딸 수학 퀴즈</div>
+    <div class="app-subtitle">누구의 퀴즈인지 선택해요!</div>
+    <div class="student-btns">
+      <button class="btn-student hayun" onclick="selectStudent('middle','안하윤')">
+        <span class="name">🌸 안하윤</span>
+        <span class="grade">중학교 1학년</span>
+      </button>
+      <button class="btn-student riha" onclick="selectStudent('elementary','안리하')">
+        <span class="name">🌊 안리하</span>
+        <span class="grade">초등학교 5학년</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 단원 선택 화면 -->
+  <div class="screen" id="screen-units">
+    <div class="top-bar">
+      <button class="back-btn" onclick="goBack('screen-start')">←</button>
+      <div class="top-title" id="units-student-name"></div>
+    </div>
+    <input class="search-box" type="text" placeholder="🔍 단원 검색..." id="unit-search" oninput="filterUnits(this.value)">
+    <div class="unit-grid" id="unit-grid"></div>
+  </div>
+
+  <!-- 난이도 선택 화면 -->
+  <div class="screen" id="screen-difficulty">
+    <div class="top-bar">
+      <button class="back-btn" onclick="goBack('screen-units')">←</button>
+      <div class="top-title">난이도 선택</div>
+    </div>
+    <div class="diff-unit-name" id="diff-unit-name"></div>
+    <div class="diff-btns">
+      <button class="btn-diff easy" onclick="selectDifficulty('easy')">
+        🌱 초보 (쉬운 문제)<br><span style="font-size:13px;opacity:.8">기초를 다져요!</span>
+      </button>
+      <button class="btn-diff medium" onclick="selectDifficulty('medium')">
+        🔥 중급 (보통 문제)<br><span style="font-size:13px;opacity:.8">실력을 키워요!</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 퀴즈 화면 -->
+  <div class="screen" id="screen-quiz">
+    <div class="progress-wrap">
+      <div class="progress-label">
+        <span id="quiz-progress-text">1 / 10</span>
+        <span id="quiz-score-live">점수: 0</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progress-fill" style="width:10%"></div>
+      </div>
+    </div>
+    <div class="question-card">
+      <div class="question-text" id="question-text"></div>
+    </div>
+    <div class="choices" id="choices-container"></div>
+    <div class="feedback-area" id="feedback-area">
+      <span class="feedback-icon" id="feedback-icon"></span>
+      <div class="feedback-msg" id="feedback-msg"></div>
+      <div class="feedback-courage" id="feedback-courage" style="display:none">괜찮아, 다시 풀면 돼! 💪</div>
+      <div class="feedback-explain" id="feedback-explain"></div>
+    </div>
+    <button class="btn-submit" id="btn-submit" onclick="submitAnswer()" disabled>정답 확인</button>
+    <button class="btn-next" id="btn-next" onclick="nextQuestion()">다음 문제 →</button>
+  </div>
+
+  <!-- 결과 화면 -->
+  <div class="screen" id="screen-results">
+    <div class="top-bar">
+      <div class="top-title">🎉 결과</div>
+    </div>
+    <div class="result-score-card">
+      <div class="result-score" id="result-score"></div>
+      <div class="result-score-label">10문제 중</div>
+    </div>
+    <div class="result-msg" id="result-msg"></div>
+    <div class="wrong-review" id="wrong-review"></div>
+    <button class="btn-retry" onclick="goHome()">🏠 처음으로</button>
+    <button class="btn-retry" style="background:linear-gradient(135deg,#B5EAD7,#7EC8A0);color:#2D5A40;box-shadow:0 4px 16px rgba(46,125,64,.2);margin-top:0" onclick="retryQuiz()">🔄 다시 풀기</button>
+  </div>
+</div>
+
+<script>
+// ==================== QUESTION DATA ====================
+const QUESTIONS = {
+  "elementary": {
+    "units": [
+      {
+        "id": "혼합계산", "name": "자연수의 혼합계산", "icon": "🔢",
+        "easy": [
+          {"q":"3 + 4 × 2를 계산하면?","choices":["14","11","10","16"],"a":"11","explanation":"곱셈을 먼저 계산합니다. 4 × 2 = 8, 그 다음 3 + 8 = 11"},
+          {"q":"20 - 3 × 5를 계산하면?","choices":["85","5","17","25"],"a":"5","explanation":"곱셈을 먼저 계산합니다. 3 × 5 = 15, 그 다음 20 - 15 = 5"},
+          {"q":"6 + 8 ÷ 2를 계산하면?","choices":["7","10","14","12"],"a":"10","explanation":"나눗셈을 먼저 계산합니다. 8 ÷ 2 = 4, 그 다음 6 + 4 = 10"},
+          {"q":"(5 + 3) × 4를 계산하면?","choices":["17","32","20","28"],"a":"32","explanation":"괄호 안을 먼저 계산합니다. 5 + 3 = 8, 그 다음 8 × 4 = 32"},
+          {"q":"15 ÷ 3 + 7을 계산하면?","choices":["12","8","10","14"],"a":"12","explanation":"나눗셈을 먼저 계산합니다. 15 ÷ 3 = 5, 그 다음 5 + 7 = 12"},
+          {"q":"2 × (9 - 4)를 계산하면?","choices":["14","10","8","18"],"a":"10","explanation":"괄호 안을 먼저 계산합니다. 9 - 4 = 5, 그 다음 2 × 5 = 10"},
+          {"q":"24 ÷ 6 × 3을 계산하면?","choices":["12","4","18","6"],"a":"12","explanation":"같은 우선순위이면 왼쪽부터 계산합니다. 24 ÷ 6 = 4, 그 다음 4 × 3 = 12"},
+          {"q":"10 + 6 ÷ 2 - 3을 계산하면?","choices":["7","10","11","4"],"a":"10","explanation":"나눗셈 먼저: 6 ÷ 2 = 3, 그 다음 10 + 3 - 3 = 10"},
+          {"q":"5 × 3 - 4 + 2를 계산하면?","choices":["11","13","7","17"],"a":"13","explanation":"곱셈 먼저: 5 × 3 = 15, 그 다음 15 - 4 + 2 = 13"},
+          {"q":"(12 - 4) ÷ 2를 계산하면?","choices":["10","4","6","8"],"a":"4","explanation":"괄호 안을 먼저 계산합니다. 12 - 4 = 8, 그 다음 8 ÷ 2 = 4"}
+        ],
+        "medium": [
+          {"q":"3 × (8 - 2) + 4 ÷ 2를 계산하면?","choices":["18","20","22","16"],"a":"20","explanation":"괄호 먼저: 8-2=6, 3×6=18, 4÷2=2, 18+2=20"},
+          {"q":"48 ÷ (4 × 3) - 1을 계산하면?","choices":["3","4","2","5"],"a":"3","explanation":"괄호 먼저: 4×3=12, 48÷12=4, 4-1=3"},
+          {"q":"5 × 6 - (7 + 3) × 2를 계산하면?","choices":["10","40","20","15"],"a":"10","explanation":"괄호: 7+3=10, 곱셈: 5×6=30, 10×2=20, 30-20=10"},
+          {"q":"100 - 4 × (9 + 1) ÷ 2를 계산하면?","choices":["80","60","70","50"],"a":"80","explanation":"괄호: 9+1=10, 4×10=40, 40÷2=20, 100-20=80"},
+          {"q":"(15 - 5) × 3 + 8 ÷ 4를 계산하면?","choices":["32","28","36","40"],"a":"32","explanation":"괄호: 15-5=10, 10×3=30, 8÷4=2, 30+2=32"},
+          {"q":"7 × 4 - 3 × (2 + 4)를 계산하면?","choices":["8","18","10","14"],"a":"10","explanation":"괄호: 2+4=6, 7×4=28, 3×6=18, 28-18=10"},
+          {"q":"36 ÷ 4 + 5 × 3 - 10을 계산하면?","choices":["14","20","10","18"],"a":"14","explanation":"36÷4=9, 5×3=15, 9+15-10=14"},
+          {"q":"2 × (3 + 7) - 4 × (6 - 4)를 계산하면?","choices":["10","8","12","6"],"a":"12","explanation":"괄호: 3+7=10, 6-4=2, 2×10=20, 4×2=8, 20-8=12"},
+          {"q":"50 ÷ (2 × 5) + 3 × 4를 계산하면?","choices":["17","15","19","12"],"a":"17","explanation":"괄호: 2×5=10, 50÷10=5, 3×4=12, 5+12=17"},
+          {"q":"(24 ÷ 6 + 2) × (9 - 5)를 계산하면?","choices":["24","20","28","16"],"a":"24","explanation":"첫 괄호: 24÷6=4, 4+2=6, 둘째 괄호: 9-5=4, 6×4=24"}
+        ]
+      },
+      {
+        "id": "약수배수", "name": "약수와 배수", "icon": "🔗",
+        "easy": [
+          {"q":"6의 약수가 아닌 것은?","choices":["1","4","3","6"],"a":"4","explanation":"6의 약수는 1, 2, 3, 6입니다. 4는 6을 나누어 떨어지게 하지 않으므로 약수가 아닙니다."},
+          {"q":"4의 배수 중 가장 작은 수는?","choices":["2","8","4","1"],"a":"4","explanation":"배수는 그 수 자체부터 시작합니다. 4의 배수: 4, 8, 12, ... 가장 작은 배수는 4입니다."},
+          {"q":"12의 약수의 개수는?","choices":["4개","5개","6개","3개"],"a":"6개","explanation":"12의 약수: 1, 2, 3, 4, 6, 12로 모두 6개입니다."},
+          {"q":"3의 배수인 것은?","choices":["16","17","21","23"],"a":"21","explanation":"21 ÷ 3 = 7로 나누어 떨어지므로 21은 3의 배수입니다."},
+          {"q":"8의 약수를 모두 더하면?","choices":["15","14","16","12"],"a":"15","explanation":"8의 약수: 1, 2, 4, 8이며 합계 = 1+2+4+8 = 15"},
+          {"q":"2와 3의 공배수 중 가장 작은 수는?","choices":["5","6","9","12"],"a":"6","explanation":"2의 배수: 2,4,6,... 3의 배수: 3,6,9,... 공통으로 처음 나오는 수는 6입니다."},
+          {"q":"9의 약수가 아닌 것은?","choices":["1","3","6","9"],"a":"6","explanation":"9의 약수는 1, 3, 9입니다. 6은 9를 나누어 떨어지게 하지 않습니다."},
+          {"q":"20까지의 5의 배수를 모두 고르면?","choices":["5, 10, 15, 20","5, 10, 20","5, 15, 20","10, 15, 20"],"a":"5, 10, 15, 20","explanation":"5의 배수는 5씩 커집니다. 5, 10, 15, 20이 모두 5의 배수입니다."},
+          {"q":"6과 4의 최대공약수는?","choices":["12","3","2","4"],"a":"2","explanation":"6의 약수: 1,2,3,6 / 4의 약수: 1,2,4 / 공통 약수 중 가장 큰 수는 2입니다."},
+          {"q":"12와 8의 공약수 중 가장 큰 수는?","choices":["6","4","3","8"],"a":"4","explanation":"12의 약수: 1,2,3,4,6,12 / 8의 약수: 1,2,4,8 / 공통 약수: 1,2,4이며 가장 큰 수는 4입니다."}
+        ],
+        "medium": [
+          {"q":"12와 18의 최대공약수는?","choices":["3","9","6","4"],"a":"6","explanation":"12=2²×3, 18=2×3², 공통인수 2×3=6이 최대공약수입니다."},
+          {"q":"4와 6의 최소공배수는?","choices":["24","12","8","6"],"a":"12","explanation":"4=2², 6=2×3, 최소공배수=2²×3=12입니다."},
+          {"q":"두 수의 최대공약수가 5이고 최소공배수가 30일 때, 두 수의 곱은?","choices":["100","150","200","120"],"a":"150","explanation":"두 수의 곱 = 최대공약수 × 최소공배수 = 5 × 30 = 150"},
+          {"q":"36과 48의 최대공약수는?","choices":["6","8","12","18"],"a":"12","explanation":"36=2²×3², 48=2⁴×3, 공통인수 2²×3=12가 최대공약수입니다."},
+          {"q":"28과 42를 모두 나누어 떨어지게 하는 가장 큰 수는?","choices":["7","14","21","6"],"a":"14","explanation":"28과 42의 최대공약수를 구하면 14입니다. 28=14×2, 42=14×3"},
+          {"q":"3, 4, 6의 최소공배수는?","choices":["24","18","12","36"],"a":"12","explanation":"3=3, 4=2², 6=2×3, 최소공배수=2²×3=12입니다."},
+          {"q":"가로 12cm, 세로 8cm인 직사각형을 정사각형으로 빈틈없이 나눌 때, 가장 큰 정사각형의 한 변의 길이는?","choices":["2cm","3cm","4cm","6cm"],"a":"4cm","explanation":"12와 8의 최대공약수가 4이므로 한 변이 4cm인 정사각형으로 나눌 수 있습니다."},
+          {"q":"두 버스가 각각 8분, 12분 간격으로 출발한다. 동시에 출발 후 다시 동시에 출발하는 최소 시간은?","choices":["20분","24분","16분","36분"],"a":"24분","explanation":"8과 12의 최소공배수=24이므로 24분 후에 다시 동시에 출발합니다."},
+          {"q":"1부터 50까지 자연수 중 6의 배수의 개수는?","choices":["7개","8개","9개","6개"],"a":"8개","explanation":"50 ÷ 6 = 8 나머지 2이므로 6의 배수는 8개(6,12,18,24,30,36,42,48)입니다."},
+          {"q":"약수의 개수가 홀수인 수는?","choices":["12","15","16","18"],"a":"16","explanation":"완전제곱수의 약수 개수는 홀수입니다. 16=4²이고 약수는 1,2,4,8,16으로 5개입니다."}
+        ]
+      },
+      {
+        "id": "분수", "name": "분수의 사칙연산", "icon": "🍕",
+        "easy": [
+          {"q":"1/2 + 1/4를 계산하면?","choices":["2/6","3/4","1/3","2/4"],"a":"3/4","explanation":"통분하면 2/4 + 1/4 = 3/4입니다."},
+          {"q":"3/4 - 1/4를 계산하면?","choices":["1/2","1/4","3/8","5/8"],"a":"1/2","explanation":"3/4 - 1/4 = 2/4이고, 약분하면 1/2입니다."},
+          {"q":"2/3 × 3/4를 계산하면?","choices":["5/7","6/7","1/2","2/4"],"a":"1/2","explanation":"2/3 × 3/4 = 6/12 = 1/2입니다."},
+          {"q":"3/4 ÷ 3/8를 계산하면?","choices":["9/32","2","1/2","3/2"],"a":"2","explanation":"3/4 ÷ 3/8 = 3/4 × 8/3 = 24/12 = 2입니다."},
+          {"q":"1/3 + 1/6를 계산하면?","choices":["2/9","1/2","2/6","1/4"],"a":"1/2","explanation":"통분하면 2/6 + 1/6 = 3/6 = 1/2입니다."},
+          {"q":"5/6 - 1/3를 계산하면?","choices":["4/3","1/2","1/3","1/6"],"a":"1/2","explanation":"통분하면 5/6 - 2/6 = 3/6 = 1/2입니다."},
+          {"q":"1/2 × 4를 계산하면?","choices":["4/2","1/8","2","3/2"],"a":"2","explanation":"1/2 × 4 = 4/2 = 2입니다."},
+          {"q":"2/5 + 3/10를 계산하면?","choices":["5/15","7/10","1/2","3/5"],"a":"7/10","explanation":"통분하면 4/10 + 3/10 = 7/10입니다."},
+          {"q":"3/4의 역수는?","choices":["4/3","3/4","1/4","4/1"],"a":"4/3","explanation":"역수는 분모와 분자를 바꾼 수입니다. 3/4의 역수는 4/3입니다."},
+          {"q":"6 ÷ 2/3를 계산하면?","choices":["4","9","3","12"],"a":"9","explanation":"6 ÷ 2/3 = 6 × 3/2 = 18/2 = 9입니다."}
+        ],
+        "medium": [
+          {"q":"2와 3/4을 더하면?","choices":["5/4","11/4","9/4","13/4"],"a":"11/4","explanation":"2 = 8/4이므로 8/4 + 3/4 = 11/4입니다."},
+          {"q":"3/4 × 2/3 + 1/6를 계산하면?","choices":["5/6","2/3","7/12","3/4"],"a":"2/3","explanation":"3/4 × 2/3 = 1/2, 통분: 3/6 + 1/6 = 4/6 = 2/3"},
+          {"q":"1과 2/3을 1/3으로 나누면?","choices":["4","5","3","6"],"a":"5","explanation":"1과 2/3 = 5/3, 5/3 ÷ 1/3 = 5/3 × 3/1 = 5"},
+          {"q":"2/3 + 1/4 - 1/12를 계산하면?","choices":["9/12","5/6","3/4","11/12"],"a":"5/6","explanation":"통분(12): 8/12 + 3/12 - 1/12 = 10/12 = 5/6"},
+          {"q":"3/5 × 5/9 ÷ 1/3를 계산하면?","choices":["1/3","1","5/9","2/3"],"a":"1","explanation":"3/5 × 5/9 = 1/3, 1/3 ÷ 1/3 = 1"},
+          {"q":"1/2 + 1/3 + 1/6를 계산하면?","choices":["3/11","1","5/6","2/3"],"a":"1","explanation":"통분(6): 3/6 + 2/6 + 1/6 = 6/6 = 1"},
+          {"q":"(2/3 + 1/6) × 2/5를 계산하면?","choices":["1/3","5/6","1/2","1/5"],"a":"1/3","explanation":"괄호: 4/6+1/6=5/6, 5/6×2/5=10/30=1/3"},
+          {"q":"5/6 ÷ 5/4 × 3/2를 계산하면?","choices":["1","5/4","3/4","2/3"],"a":"1","explanation":"5/6 ÷ 5/4 = 5/6 × 4/5 = 2/3, 2/3 × 3/2 = 1"},
+          {"q":"어떤 수에 3/4를 곱했더니 9/8이 되었다. 어떤 수는?","choices":["27/32","3/2","4/3","2"],"a":"3/2","explanation":"어떤 수 = 9/8 ÷ 3/4 = 9/8 × 4/3 = 36/24 = 3/2"},
+          {"q":"2/3 × 9/4 - 1/2를 계산하면?","choices":["5/4","3/2","1","7/6"],"a":"1","explanation":"2/3 × 9/4 = 18/12 = 3/2, 3/2 - 1/2 = 1"}
+        ]
+      },
+      {
+        "id": "소수", "name": "소수의 사칙연산", "icon": "📏",
+        "easy": [
+          {"q":"0.3 + 0.5를 계산하면?","choices":["0.35","0.8","1.0","0.08"],"a":"0.8","explanation":"소수점 자리를 맞추어 더하면 0.3 + 0.5 = 0.8입니다."},
+          {"q":"1.5 - 0.7를 계산하면?","choices":["0.7","0.9","0.8","1.2"],"a":"0.8","explanation":"1.5 - 0.7 = 0.8입니다."},
+          {"q":"0.4 × 3을 계산하면?","choices":["0.12","1.2","0.43","12"],"a":"1.2","explanation":"4 × 3 = 12에서 소수 한 자리이므로 0.4 × 3 = 1.2"},
+          {"q":"2.4 ÷ 4를 계산하면?","choices":["6","0.6","0.06","0.24"],"a":"0.6","explanation":"24 ÷ 4 = 6에서 소수 한 자리이므로 2.4 ÷ 4 = 0.6"},
+          {"q":"0.25 + 0.75를 계산하면?","choices":["0.9","1.0","1.5","0.5"],"a":"1.0","explanation":"0.25 + 0.75 = 1.0입니다. 소수점 자리를 맞추어 더하면 됩니다."},
+          {"q":"3.6 - 1.2를 계산하면?","choices":["2.4","2.8","1.4","4.8"],"a":"2.4","explanation":"3.6 - 1.2 = 2.4입니다."},
+          {"q":"0.5 × 0.5를 계산하면?","choices":["1.0","0.025","0.55","0.25"],"a":"0.25","explanation":"5 × 5 = 25에서 소수 두 자리이므로 0.5 × 0.5 = 0.25"},
+          {"q":"1.8 ÷ 0.6를 계산하면?","choices":["0.3","30","0.03","3"],"a":"3","explanation":"1.8 ÷ 0.6 = 18 ÷ 6 = 3입니다."},
+          {"q":"2.3 + 1.45를 계산하면?","choices":["3.68","3.75","2.68","3.65"],"a":"3.75","explanation":"소수점 자리를 맞추면 2.30 + 1.45 = 3.75입니다."},
+          {"q":"0.8 × 10을 계산하면?","choices":["0.08","0.80","80","8"],"a":"8","explanation":"소수에 10을 곱하면 소수점이 오른쪽으로 한 자리 이동합니다. 0.8 × 10 = 8"}
+        ],
+        "medium": [
+          {"q":"1.25 × 0.4를 계산하면?","choices":["0.5","0.55","5.0","0.45"],"a":"0.5","explanation":"125 × 4 = 500, 소수 세 자리이므로 1.25 × 0.4 = 0.500 = 0.5"},
+          {"q":"3.6 ÷ 0.12를 계산하면?","choices":["3","30","0.3","300"],"a":"30","explanation":"3.6 ÷ 0.12 = 360 ÷ 12 = 30입니다."},
+          {"q":"0.7 × 0.7 + 0.3 × 0.3을 계산하면?","choices":["0.49","0.58","1.0","0.64"],"a":"0.58","explanation":"0.7×0.7=0.49, 0.3×0.3=0.09, 0.49+0.09=0.58"},
+          {"q":"2.5 × 1.6 - 1.2를 계산하면?","choices":["2.8","3.2","4.0","1.8"],"a":"2.8","explanation":"2.5 × 1.6 = 4.0, 4.0 - 1.2 = 2.8"},
+          {"q":"7.2 ÷ 1.6 + 0.5를 계산하면?","choices":["4.5","5.0","4.0","5.5"],"a":"5.0","explanation":"7.2 ÷ 1.6 = 4.5, 4.5 + 0.5 = 5.0"},
+          {"q":"0.36 ÷ 0.04 × 0.5를 계산하면?","choices":["4.5","4","0.45","45"],"a":"4.5","explanation":"0.36 ÷ 0.04 = 9, 9 × 0.5 = 4.5"},
+          {"q":"어떤 수에 0.3을 곱했더니 1.5가 되었다. 어떤 수는?","choices":["5","0.5","50","4.5"],"a":"5","explanation":"어떤 수 = 1.5 ÷ 0.3 = 15 ÷ 3 = 5"},
+          {"q":"1.5 × 2.4 ÷ 0.9를 계산하면?","choices":["3.6","4.0","2.4","3.2"],"a":"4.0","explanation":"1.5 × 2.4 = 3.6, 3.6 ÷ 0.9 = 4.0"},
+          {"q":"0.125 × 8을 계산하면?","choices":["0.1","0.01","1","10"],"a":"1","explanation":"125 × 8 = 1000, 소수 세 자리이므로 0.125 × 8 = 1.000 = 1"},
+          {"q":"4.5 ÷ 0.15를 계산하면?","choices":["3","30","0.3","300"],"a":"30","explanation":"4.5 ÷ 0.15 = 450 ÷ 15 = 30"}
+        ]
+      },
+      {
+        "id": "도형넓이", "name": "도형의 넓이", "icon": "📐",
+        "easy": [
+          {"q":"가로가 5cm, 세로가 3cm인 직사각형의 넓이는?","choices":["16cm²","15cm²","8cm²","30cm²"],"a":"15cm²","explanation":"직사각형의 넓이 = 가로 × 세로 = 5 × 3 = 15cm²"},
+          {"q":"한 변의 길이가 6cm인 정사각형의 넓이는?","choices":["24cm²","12cm²","36cm²","30cm²"],"a":"36cm²","explanation":"정사각형의 넓이 = 변의 길이 × 변의 길이 = 6 × 6 = 36cm²"},
+          {"q":"밑변이 8cm, 높이가 5cm인 평행사변형의 넓이는?","choices":["26cm²","40cm²","20cm²","13cm²"],"a":"40cm²","explanation":"평행사변형의 넓이 = 밑변 × 높이 = 8 × 5 = 40cm²"},
+          {"q":"밑변이 6cm, 높이가 4cm인 삼각형의 넓이는?","choices":["24cm²","10cm²","20cm²","12cm²"],"a":"12cm²","explanation":"삼각형의 넓이 = 밑변 × 높이 ÷ 2 = 6 × 4 ÷ 2 = 12cm²"},
+          {"q":"윗변 4cm, 아랫변 6cm, 높이 3cm인 사다리꼴의 넓이는?","choices":["18cm²","15cm²","12cm²","10cm²"],"a":"15cm²","explanation":"사다리꼴의 넓이 = (윗변+아랫변) × 높이 ÷ 2 = (4+6) × 3 ÷ 2 = 15cm²"},
+          {"q":"두 대각선이 각각 6cm, 8cm인 마름모의 넓이는?","choices":["48cm²","28cm²","14cm²","24cm²"],"a":"24cm²","explanation":"마름모의 넓이 = 대각선1 × 대각선2 ÷ 2 = 6 × 8 ÷ 2 = 24cm²"},
+          {"q":"가로 10cm, 세로 7cm인 직사각형의 넓이는?","choices":["34cm²","70cm²","17cm²","100cm²"],"a":"70cm²","explanation":"직사각형의 넓이 = 가로 × 세로 = 10 × 7 = 70cm²"},
+          {"q":"밑변 9cm, 높이 6cm인 삼각형의 넓이는?","choices":["54cm²","30cm²","27cm²","15cm²"],"a":"27cm²","explanation":"삼각형의 넓이 = 밑변 × 높이 ÷ 2 = 9 × 6 ÷ 2 = 27cm²"},
+          {"q":"한 변 5cm인 정사각형의 넓이는?","choices":["20cm²","10cm²","15cm²","25cm²"],"a":"25cm²","explanation":"정사각형의 넓이 = 변 × 변 = 5 × 5 = 25cm²"},
+          {"q":"밑변 12cm, 높이 5cm인 평행사변형의 넓이는?","choices":["34cm²","60cm²","30cm²","17cm²"],"a":"60cm²","explanation":"평행사변형의 넓이 = 밑변 × 높이 = 12 × 5 = 60cm²"}
+        ],
+        "medium": [
+          {"q":"넓이가 48cm²인 직사각형의 세로가 6cm라면 가로는?","choices":["6cm","8cm","9cm","7cm"],"a":"8cm","explanation":"가로 = 넓이 ÷ 세로 = 48 ÷ 6 = 8cm"},
+          {"q":"넓이가 36cm²인 삼각형의 밑변이 9cm라면 높이는?","choices":["4cm","8cm","6cm","12cm"],"a":"8cm","explanation":"높이 = 넓이 × 2 ÷ 밑변 = 36 × 2 ÷ 9 = 8cm"},
+          {"q":"가로 8cm, 세로 6cm인 직사각형에서 밑변 8cm, 높이 4cm인 삼각형을 잘라낸 나머지 넓이는?","choices":["28cm²","32cm²","24cm²","30cm²"],"a":"32cm²","explanation":"직사각형: 8×6=48cm², 삼각형: 8×4÷2=16cm², 나머지: 48-16=32cm²"},
+          {"q":"윗변 5cm, 아랫변 11cm, 높이 6cm인 사다리꼴의 넓이는?","choices":["48cm²","96cm²","66cm²","36cm²"],"a":"48cm²","explanation":"사다리꼴 넓이 = (5+11) × 6 ÷ 2 = 16 × 6 ÷ 2 = 48cm²"},
+          {"q":"넓이가 72cm²이고 밑변이 9cm인 평행사변형의 높이는?","choices":["6cm","8cm","9cm","7cm"],"a":"8cm","explanation":"높이 = 넓이 ÷ 밑변 = 72 ÷ 9 = 8cm"},
+          {"q":"한 대각선이 10cm이고 넓이가 40cm²인 마름모의 다른 대각선 길이는?","choices":["6cm","4cm","8cm","5cm"],"a":"8cm","explanation":"다른 대각선 = 넓이 × 2 ÷ 한 대각선 = 40 × 2 ÷ 10 = 8cm"},
+          {"q":"넓이가 같은 직사각형(가로 12cm, 세로 5cm)과 평행사변형의 높이가 6cm라면 밑변은?","choices":["10cm","12cm","8cm","15cm"],"a":"10cm","explanation":"직사각형 넓이=12×5=60cm², 평행사변형 밑변=60÷6=10cm"},
+          {"q":"큰 직사각형(가로 10cm, 세로 8cm)에서 작은 직사각형(가로 4cm, 세로 3cm)을 잘라냈을 때 남은 도형의 넓이는?","choices":["80cm²","68cm²","56cm²","60cm²"],"a":"68cm²","explanation":"10×8=80cm², 4×3=12cm², 80-12=68cm²"},
+          {"q":"밑변 14cm, 높이 h인 삼각형의 넓이가 49cm²일 때 h는?","choices":["5cm","7cm","9cm","3.5cm"],"a":"7cm","explanation":"h = 넓이 × 2 ÷ 밑변 = 49 × 2 ÷ 14 = 7cm"},
+          {"q":"가로 15cm, 세로 8cm인 직사각형에서 대각선을 그어 만든 삼각형의 넓이는?","choices":["46cm²","60cm²","120cm²","23cm²"],"a":"60cm²","explanation":"삼각형 넓이 = 직사각형 넓이 ÷ 2 = 15 × 8 ÷ 2 = 60cm²"}
+        ]
+      }
+    ]
+  },
+  "middle": {
+    "units": [
+      {
+        "id": "소인수분해", "name": "소인수분해", "icon": "🔬",
+        "easy": [
+          {"q":"다음 중 소수(prime number)인 것은?","choices":["9","15","17","21"],"a":"17","explanation":"17은 1과 자기 자신으로만 나누어지는 소수입니다. 9=3², 15=3×5, 21=3×7"},
+          {"q":"12를 소인수분해하면?","choices":["2 × 6","2² × 3","2 × 3²","4 × 3"],"a":"2² × 3","explanation":"12 = 4 × 3 = 2² × 3으로 소인수분해 됩니다."},
+          {"q":"18의 소인수를 모두 구하면?","choices":["2, 3","2, 9","3, 6","1, 2, 3"],"a":"2, 3","explanation":"18 = 2 × 3²이므로 소인수는 2와 3입니다."},
+          {"q":"36을 소인수분해하면?","choices":["4 × 9","2² × 3²","6²","2 × 18"],"a":"2² × 3²","explanation":"36 = 4 × 9 = 2² × 3²로 소인수분해 됩니다."},
+          {"q":"2³ × 3의 값은?","choices":["18","24","36","12"],"a":"24","explanation":"2³ = 8, 8 × 3 = 24입니다."},
+          {"q":"다음 중 소수가 아닌 것은?","choices":["11","13","27","19"],"a":"27","explanation":"27 = 3³으로 1과 자기 자신 외에 3으로도 나누어지므로 소수가 아닙니다."},
+          {"q":"60을 소인수분해하면?","choices":["2² × 15","2² × 3 × 5","4 × 3 × 5","2 × 30"],"a":"2² × 3 × 5","explanation":"60 = 4 × 15 = 2² × 3 × 5로 소인수분해 됩니다."},
+          {"q":"소인수분해 결과가 2 × 3²인 수는?","choices":["12","18","24","36"],"a":"18","explanation":"2 × 3² = 2 × 9 = 18입니다."},
+          {"q":"28을 소인수분해하면?","choices":["4 × 7","2² × 7","2 × 14","2³ × 7"],"a":"2² × 7","explanation":"28 = 4 × 7 = 2² × 7로 소인수분해 됩니다."},
+          {"q":"1부터 20까지 소수의 개수는?","choices":["6개","7개","8개","9개"],"a":"8개","explanation":"2, 3, 5, 7, 11, 13, 17, 19로 모두 8개입니다."}
+        ],
+        "medium": [
+          {"q":"2² × 3² × 5의 약수의 개수는?","choices":["12개","18개","9개","15개"],"a":"18개","explanation":"약수의 개수 = (2+1)(2+1)(1+1) = 3×3×2 = 18개"},
+          {"q":"120을 소인수분해하면?","choices":["2³ × 3 × 5","2⁴ × 3 × 5","2³ × 15","2² × 3 × 5²"],"a":"2³ × 3 × 5","explanation":"120 = 8 × 15 = 2³ × 3 × 5"},
+          {"q":"A = 2³ × 3일 때 A의 약수의 개수는?","choices":["6개","8개","4개","12개"],"a":"8개","explanation":"약수의 개수 = (3+1)(1+1) = 4×2 = 8개"},
+          {"q":"144를 소인수분해하면?","choices":["2³ × 3²","2⁴ × 3²","2² × 3⁴","2² × 6²"],"a":"2⁴ × 3²","explanation":"144 = 16 × 9 = 2⁴ × 3²"},
+          {"q":"약수의 개수가 6개인 수는?","choices":["16","12","32","25"],"a":"12","explanation":"12 = 2² × 3, 약수 개수 = (2+1)(1+1) = 6개"},
+          {"q":"504를 소인수분해할 때 3의 지수는?","choices":["1","2","3","4"],"a":"2","explanation":"504 = 2³ × 3² × 7이므로 3의 지수는 2입니다."},
+          {"q":"소인수분해를 이용하여 72의 약수의 개수를 구하면?","choices":["10개","12개","8개","6개"],"a":"12개","explanation":"72 = 2³ × 3², 약수 개수 = (3+1)(2+1) = 4×3 = 12개"},
+          {"q":"어떤 수를 소인수분해하면 2 × 3 × 5 × 7이다. 이 수는?","choices":["105","140","210","420"],"a":"210","explanation":"2 × 3 × 5 × 7 = 210"},
+          {"q":"2⁴ × 3 × 7의 약수 중 홀수인 것의 개수는?","choices":["4개","6개","8개","12개"],"a":"4개","explanation":"홀수 약수는 2를 포함하지 않으므로 3⁰~3¹, 7⁰~7¹: (1+1)(1+1)=4개"},
+          {"q":"n = 2² × 5²일 때 n의 약수의 개수는?","choices":["4개","6개","9개","12개"],"a":"9개","explanation":"약수의 개수 = (2+1)(2+1) = 3×3 = 9개"}
+        ]
+      },
+      {
+        "id": "정수유리수", "name": "정수와 유리수", "icon": "➕",
+        "easy": [
+          {"q":"(-3) + (+5)를 계산하면?","choices":["-8","+8","-2","+2"],"a":"+2","explanation":"부호가 다를 때는 절댓값의 차를 구하고 큰 수의 부호를 붙입니다. 5-3=2이고 부호는 +이므로 +2"},
+          {"q":"(-4) - (-7)을 계산하면?","choices":["-11","+3","-3","+11"],"a":"+3","explanation":"빼기는 더하기로 바꾸고 부호를 반대로: (-4)+(+7) = +3"},
+          {"q":"(-3) × (+4)를 계산하면?","choices":["+12","-12","+7","-7"],"a":"-12","explanation":"부호가 다른 두 수의 곱은 음수입니다. (-3) × (+4) = -12"},
+          {"q":"(-12) ÷ (-3)을 계산하면?","choices":["-4","+4","-36","+36"],"a":"+4","explanation":"부호가 같은 두 수의 나눗셈은 양수입니다. 12÷3=4이므로 +4"},
+          {"q":"절댓값이 5인 정수는 모두 몇 개?","choices":["1개","2개","3개","5개"],"a":"2개","explanation":"|x|=5를 만족하는 정수는 +5와 -5로 2개입니다."},
+          {"q":"-3과 +2 사이에 있는 정수의 개수는? (끝 포함하지 않음)","choices":["4개","5개","3개","6개"],"a":"4개","explanation":"-3과 +2 사이의 정수: -2, -1, 0, 1로 4개입니다."},
+          {"q":"(+5) + (-8) + (+3)을 계산하면?","choices":["0","+16","-16","+6"],"a":"0","explanation":"(+5)+(+3)=+8, (+8)+(-8)=0"},
+          {"q":"(-2)³을 계산하면?","choices":["+8","-6","-8","+6"],"a":"-8","explanation":"(-2)³ = (-2)×(-2)×(-2) = (+4)×(-2) = -8"},
+          {"q":"-2/3의 역수는?","choices":["2/3","-3/2","3/2","-2/3"],"a":"-3/2","explanation":"역수는 분모와 분자를 바꾸되 부호는 유지합니다. -2/3의 역수는 -3/2"},
+          {"q":"수직선에서 -2에서 오른쪽으로 5칸 이동하면 도착하는 수는?","choices":["-7","+3","-3","+7"],"a":"+3","explanation":"-2에서 오른쪽으로 5칸 이동: -2 + 5 = +3"}
+        ],
+        "medium": [
+          {"q":"(-2) × (+3) + (-4) × (-1)을 계산하면?","choices":["-2","+2","-10","+10"],"a":"-2","explanation":"(-2)×(+3)=-6, (-4)×(-1)=+4, -6+4=-2"},
+          {"q":"(-3)² - (-2)³을 계산하면?","choices":["1","17","-1","9"],"a":"17","explanation":"(-3)²=9, (-2)³=-8, 9-(-8)=9+8=17"},
+          {"q":"|-5| + |-3| - |+2|를 계산하면?","choices":["6","10","4","8"],"a":"6","explanation":"|-5|=5, |-3|=3, |+2|=2, 5+3-2=6"},
+          {"q":"(-1/2) ÷ (+3/4) × (-2)를 계산하면?","choices":["+4/3","-4/3","+3/4","-3/4"],"a":"+4/3","explanation":"(-1/2)÷(3/4)=(-1/2)×(4/3)=-2/3, (-2/3)×(-2)=+4/3"},
+          {"q":"3 - (-4) × 2 + (-5)를 계산하면?","choices":["6","10","0","-2"],"a":"6","explanation":"(-4)×2=-8, 3-(-8)+(-5)=3+8-5=6"},
+          {"q":"다음 중 가장 큰 수는?","choices":["-1/2","-1/3","-2/5","-3/7"],"a":"-1/3","explanation":"음수는 절댓값이 작을수록 큽니다. 1/3≈0.333이 가장 작으므로 -1/3이 가장 큽니다."},
+          {"q":"(-1)¹⁰⁰ + (-1)¹⁰¹을 계산하면?","choices":["2","0","-2","1"],"a":"0","explanation":"(-1)의 짝수 거듭제곱=+1, 홀수 거듭제곱=-1이므로 1+(-1)=0"},
+          {"q":"a = -2일 때, a² - 3a + 1의 값은?","choices":["9","11","5","7"],"a":"11","explanation":"(-2)² - 3×(-2) + 1 = 4 + 6 + 1 = 11"},
+          {"q":"(-3/4) ÷ (3/8)을 계산하면?","choices":["-9/32","-2","+2","+9/32"],"a":"-2","explanation":"(-3/4)÷(3/8) = (-3/4)×(8/3) = -24/12 = -2"},
+          {"q":"x = -3일 때, -x² + 2x - 1의 값은?","choices":["-16","14","-14","16"],"a":"-16","explanation":"-(-3)² + 2×(-3) - 1 = -9 + (-6) - 1 = -16"}
+        ]
+      },
+      {
+        "id": "문자식", "name": "문자와 식", "icon": "🔤",
+        "easy": [
+          {"q":"2a + 3a를 간단히 하면?","choices":["6a","5a","5a²","6a²"],"a":"5a","explanation":"동류항끼리 더합니다. 2a + 3a = (2+3)a = 5a"},
+          {"q":"x = 2일 때 3x + 1의 값은?","choices":["5","6","7","8"],"a":"7","explanation":"x=2를 대입하면 3×2+1=6+1=7"},
+          {"q":"3(x + 2)를 전개하면?","choices":["3x + 2","3x + 5","3x + 6","x + 6"],"a":"3x + 6","explanation":"분배법칙: 3×x + 3×2 = 3x + 6"},
+          {"q":"5x - 2x + 4를 간단히 하면?","choices":["7x + 4","3x + 4","3x - 4","7x - 4"],"a":"3x + 4","explanation":"동류항끼리 계산: 5x - 2x = 3x, 따라서 3x + 4"},
+          {"q":"a = 3일 때 a² + 2a의 값은?","choices":["11","13","15","9"],"a":"15","explanation":"a=3 대입: 3² + 2×3 = 9 + 6 = 15"},
+          {"q":"2(x - 3) + x를 전개하고 간단히 하면?","choices":["3x - 6","3x - 3","x - 6","3x + 6"],"a":"3x - 6","explanation":"2(x-3)+x = 2x-6+x = 3x-6"},
+          {"q":"-3(2a - 1)을 전개하면?","choices":["-6a - 1","-6a + 3","6a - 3","-6a - 3"],"a":"-6a + 3","explanation":"-3×2a + (-3)×(-1) = -6a + 3"},
+          {"q":"x = -1일 때 2x² - x + 3의 값은?","choices":["4","6","0","2"],"a":"6","explanation":"x=-1 대입: 2×(-1)² - (-1) + 3 = 2+1+3 = 6"},
+          {"q":"4a - (3a - 2)를 간단히 하면?","choices":["a - 2","a + 2","7a - 2","7a + 2"],"a":"a + 2","explanation":"4a - 3a + 2 = a + 2 (괄호 앞 마이너스 분배)"},
+          {"q":"한 변의 길이가 a인 정사각형의 둘레를 식으로 나타내면?","choices":["a²","2a","3a","4a"],"a":"4a","explanation":"정사각형의 둘레 = 4 × (한 변의 길이) = 4a"}
+        ],
+        "medium": [
+          {"q":"2(3x - 1) - 3(x + 2)를 간단히 하면?","choices":["3x - 8","3x + 8","9x - 8","3x - 4"],"a":"3x - 8","explanation":"6x-2-3x-6 = 3x-8"},
+          {"q":"a = 2, b = -1일 때 3a² - 2ab + b²의 값은?","choices":["17","11","15","19"],"a":"17","explanation":"3×(2²) - 2×2×(-1) + (-1)² = 12 + 4 + 1 = 17"},
+          {"q":"2(x + 3) - (x - 1)을 간단히 하면?","choices":["x + 5","x + 7","3x + 5","x - 7"],"a":"x + 7","explanation":"2x+6-x+1 = x+7"},
+          {"q":"(12x² - 8x) ÷ 4x를 계산하면?","choices":["3x + 2","3x - 2","8x - 4","3x² - 2"],"a":"3x - 2","explanation":"12x²÷4x=3x, -8x÷4x=-2, 따라서 3x-2"},
+          {"q":"x = 1/2일 때 4x² - 2x + 1의 값은?","choices":["1/2","1","3/2","2"],"a":"1","explanation":"4×(1/4) - 2×(1/2) + 1 = 1 - 1 + 1 = 1"},
+          {"q":"3x - 2y = 7에서 x = 3일 때 y의 값은?","choices":["2","1","-1","3"],"a":"1","explanation":"3×3-2y=7, 9-2y=7, 2y=2, y=1"},
+          {"q":"x의 계수가 3이고 상수항이 -2인 일차식은?","choices":["3 - 2x","3x + 2","-2x + 3","3x - 2"],"a":"3x - 2","explanation":"x의 계수는 x 앞의 수 → 3, 상수항은 -2이므로 3x - 2"},
+          {"q":"(2x + 3) - 2(x - 1) + 3(x + 2)를 간단히 하면?","choices":["3x + 11","3x + 7","3x + 9","3x + 5"],"a":"3x + 11","explanation":"2x+3-2x+2+3x+6 = 3x+11"},
+          {"q":"다항식 2x² - 3x + 5에서 x의 계수와 상수항의 합은?","choices":["2","8","0","7"],"a":"2","explanation":"x의 계수: -3, 상수항: 5, 합: -3+5=2"},
+          {"q":"어떤 식에서 3x - 2를 빼면 x + 4가 된다. 어떤 식은?","choices":["4x + 2","2x - 6","4x - 6","2x + 2"],"a":"4x + 2","explanation":"어떤 식 = (x+4) + (3x-2) = 4x+2"}
+        ]
+      },
+      {
+        "id": "일차방정식", "name": "일차방정식", "icon": "⚖️",
+        "easy": [
+          {"q":"x + 3 = 7의 해는?","choices":["3","4","10","21"],"a":"4","explanation":"x = 7 - 3 = 4"},
+          {"q":"2x = 10의 해는?","choices":["8","20","5","12"],"a":"5","explanation":"x = 10 ÷ 2 = 5"},
+          {"q":"x - 5 = 3의 해는?","choices":["2","8","-2","-8"],"a":"8","explanation":"x = 3 + 5 = 8"},
+          {"q":"3x - 6 = 0의 해는?","choices":["-2","6","2","-6"],"a":"2","explanation":"3x = 6, x = 6 ÷ 3 = 2"},
+          {"q":"x/2 = 4의 해는?","choices":["2","8","6","12"],"a":"8","explanation":"x = 4 × 2 = 8"},
+          {"q":"2x + 1 = 9의 해는?","choices":["5","4","3","6"],"a":"4","explanation":"2x = 9 - 1 = 8, x = 4"},
+          {"q":"5x - 3 = 12의 해는?","choices":["2","3","9","5"],"a":"3","explanation":"5x = 12 + 3 = 15, x = 3"},
+          {"q":"-x + 4 = 1의 해는?","choices":["-3","5","3","-5"],"a":"3","explanation":"-x = 1 - 4 = -3, x = 3"},
+          {"q":"x/3 + 1 = 3의 해는?","choices":["6","12","2","9"],"a":"6","explanation":"x/3 = 2, x = 6"},
+          {"q":"어떤 수의 2배에 5를 더하면 17이다. 어떤 수는?","choices":["6","11","4","8"],"a":"6","explanation":"2x + 5 = 17, 2x = 12, x = 6"}
+        ],
+        "medium": [
+          {"q":"3(x - 2) = x + 4의 해는?","choices":["5","6","4","7"],"a":"5","explanation":"3x-6=x+4, 2x=10, x=5"},
+          {"q":"2(3x + 1) - (x - 3) = 10의 해는?","choices":["1","2","0","3"],"a":"1","explanation":"6x+2-x+3=10, 5x+5=10, 5x=5, x=1"},
+          {"q":"x/2 - x/3 = 1의 해는?","choices":["4","6","8","12"],"a":"6","explanation":"양변에 6을 곱하면: 3x-2x=6, x=6"},
+          {"q":"0.3x + 0.5 = 1.1의 해는?","choices":["1","2","3","6"],"a":"2","explanation":"양변에 10을 곱하면: 3x+5=11, 3x=6, x=2"},
+          {"q":"2(x + 3) = 4(x - 1)의 해는?","choices":["4","5","3","2"],"a":"5","explanation":"2x+6=4x-4, 10=2x, x=5"},
+          {"q":"비례식 3 : x = 5 : 10에서 x의 값은?","choices":["8","6","4","2"],"a":"6","explanation":"비례식의 내항의 곱=외항의 곱: 5x=30, x=6"},
+          {"q":"어떤 수에서 7을 빼고 3을 곱하면 어떤 수와 같다. 어떤 수는?","choices":["3.5","10.5","7","21"],"a":"10.5","explanation":"3(x-7)=x, 3x-21=x, 2x=21, x=10.5"},
+          {"q":"일차방정식 4x + 5 = 3x + b에서 x = 2가 해일 때 b는?","choices":["7","5","3","9"],"a":"7","explanation":"x=2 대입: 4×2+5=3×2+b, 13=6+b, b=7"},
+          {"q":"(x - 1)/3 = (2x + 1)/5의 해는?","choices":["-8","8","4","-4"],"a":"-8","explanation":"교차곱: 5(x-1)=3(2x+1), 5x-5=6x+3, -x=8, x=-8"},
+          {"q":"연속된 세 정수의 합이 33이다. 가장 큰 수는?","choices":["10","11","12","13"],"a":"12","explanation":"가운데 수를 n으로 놓으면: (n-1)+n+(n+1)=33, 3n=33, n=11, 가장 큰 수=12"}
+        ]
+      },
+      {
+        "id": "그래프비례", "name": "그래프와 비례", "icon": "📈",
+        "easy": [
+          {"q":"y = 2x에서 x = 3일 때 y의 값은?","choices":["5","6","7","8"],"a":"6","explanation":"y = 2 × 3 = 6"},
+          {"q":"y = x/4에서 x = 12일 때 y의 값은?","choices":["4","3","8","16"],"a":"3","explanation":"y = 12/4 = 3"},
+          {"q":"y가 x에 정비례하고 x=2일 때 y=6이다. 비례상수는?","choices":["2","4","3","12"],"a":"3","explanation":"y = ax에서 a = y/x = 6/2 = 3"},
+          {"q":"점 (2, 4)를 지나는 정비례 그래프의 식은?","choices":["y = x + 2","y = 2x","y = 4x","y = x/2"],"a":"y = 2x","explanation":"y=ax에 (2,4) 대입: 4=2a, a=2, 따라서 y=2x"},
+          {"q":"y = -3x의 그래프가 지나는 점은?","choices":["(1, 3)","(2, 6)","(1, -3)","(-1, -3)"],"a":"(1, -3)","explanation":"x=1을 대입하면 y=-3×1=-3, 따라서 점 (1,-3)을 지납니다."},
+          {"q":"y가 x에 반비례하고 x=3일 때 y=4이다. 비례상수는?","choices":["3/4","4/3","12","7"],"a":"12","explanation":"xy = k(비례상수), k = 3 × 4 = 12"},
+          {"q":"y = 6/x에서 x = 2일 때 y의 값은?","choices":["4","3","8","12"],"a":"3","explanation":"y = 6/2 = 3"},
+          {"q":"좌표 (-2, 3)에서 x좌표는?","choices":["3","-3","-2","2"],"a":"-2","explanation":"좌표 (x, y)에서 첫 번째 수가 x좌표입니다. (-2, 3)에서 x좌표는 -2"},
+          {"q":"y = 4x의 그래프가 지나지 않는 사분면은?","choices":["제1사분면","제3사분면","제2사분면","제4사분면"],"a":"제2사분면","explanation":"y=4x는 비례상수가 양수이므로 제1, 3사분면을 지나고 제2, 4사분면은 지나지 않습니다."},
+          {"q":"y = a/x에서 a > 0일 때 그래프가 위치하는 사분면은?","choices":["제1, 2사분면","제2, 4사분면","제1, 3사분면","제3, 4사분면"],"a":"제1, 3사분면","explanation":"a>0인 반비례 그래프는 제1사분면과 제3사분면에 위치합니다."}
+        ],
+        "medium": [
+          {"q":"y가 x에 정비례하고 x=4일 때 y=12다. x=-3일 때 y는?","choices":["-9","9","-12","12"],"a":"-9","explanation":"비례상수 a=12/4=3, y=3x, x=-3이면 y=3×(-3)=-9"},
+          {"q":"y = 2x의 그래프와 y = 8/x의 그래프의 교점의 좌표는?","choices":["(2, 4)와 (-2, -4)","(4, 2)와 (-4, -2)","(1, 8)","교점 없음"],"a":"(2, 4)와 (-2, -4)","explanation":"2x=8/x → 2x²=8 → x²=4 → x=±2, x=2이면 y=4, x=-2이면 y=-4"},
+          {"q":"반비례 관계 y = 12/x에서 x = -4일 때 y의 값은?","choices":["3","-3","48","-48"],"a":"-3","explanation":"y = 12/(-4) = -3"},
+          {"q":"y = ax 그래프가 점 (-2, 6)을 지날 때 a의 값은?","choices":["-3","3","-12","12"],"a":"-3","explanation":"6 = a × (-2), a = 6/(-2) = -3"},
+          {"q":"y = a/x 그래프가 점 (3, -4)를 지날 때 a의 값은?","choices":["12","-12","7","-7"],"a":"-12","explanation":"-4 = a/3, a = -4 × 3 = -12"},
+          {"q":"정비례 y = 3x에서 x가 2만큼 증가할 때 y는 얼마나 증가하는가?","choices":["2","3","6","9"],"a":"6","explanation":"y = 3x에서 x가 2 증가하면 y는 3×2=6만큼 증가합니다."},
+          {"q":"y = 8/x에서 x가 2배가 되면 y는 어떻게 변하는가?","choices":["2배가 된다","반으로 줄어든다","변함없다","4배가 된다"],"a":"반으로 줄어든다","explanation":"반비례에서 x가 2배가 되면 y는 1/2배, 즉 반으로 줄어듭니다."},
+          {"q":"넓이가 24인 직사각형에서 가로 x와 세로 y의 관계식은?","choices":["y = 24x","y = x/24","y = 24/x","y = x + 24"],"a":"y = 24/x","explanation":"가로×세로=24이므로 xy=24, y=24/x (반비례)"},
+          {"q":"y = (1/2)x의 그래프에서 y = 3일 때 x의 값은?","choices":["6","3/2","1","9"],"a":"6","explanation":"3 = (1/2)x, x = 3×2 = 6"},
+          {"q":"y = -6/x의 그래프에서 x > 0일 때 y의 부호는?","choices":["양수","음수","0","알 수 없음"],"a":"음수","explanation":"a = -6 < 0이고 x > 0이면 y = -6/x < 0이므로 y는 음수입니다."}
+        ]
+      }
+    ]
+  }
+};
+
+// ==================== APP STATE ====================
+let state = {
+  student: null, // 'elementary' | 'middle'
+  studentName: '',
+  unit: null,
+  difficulty: null,
+  questions: [],
+  currentIdx: 0,
+  score: 0,
+  selectedAnswer: null,
+  answered: false,
+  wrongAnswers: []
+};
+
+const PRAISE = [
+  "완벽해요! 🌟","대단해요! 👏","정확해요! ✨","맞아요! 🎯","훌륭해요! 🌈",
+  "잘했어요! 💫","천재인가요? 🧠","완벽한 답! 🏆","와우, 맞아요! 🌺","최고예요! 🥇"
+];
+
+// ==================== CONFETTI ====================
+function launchConfetti(big = false) {
+  const canvas = document.getElementById('confetti-canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const colors = ['#FF8FAB','#FFD700','#7EC8E3','#B5EAD7','#FFDAC1','#FF6B9D','#C7B8EA'];
+  const count = big ? 200 : 80;
+  const particles = [];
+
+  for (let i = 0; i < count; i++) {
+    particles.push({
+      x: Math.random() * canvas.width,
+      y: -20 - Math.random() * 100,
+      r: big ? (4 + Math.random() * 8) : (3 + Math.random() * 5),
+      color: colors[Math.floor(Math.random() * colors.length)],
+      angle: Math.random() * Math.PI * 2,
+      speed: 2 + Math.random() * (big ? 5 : 3),
+      spin: (Math.random() - 0.5) * 0.2,
+      wobble: Math.random() * Math.PI * 2,
+      wobbleSpeed: 0.05 + Math.random() * 0.1,
+      shape: Math.random() > 0.5 ? 'rect' : 'circle'
+    });
+  }
+
+  let frame = 0;
+  const maxFrames = big ? 160 : 100;
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    let alive = false;
+    for (const p of particles) {
+      if (p.y < canvas.height + 20) {
+        alive = true;
+        p.y += p.speed;
+        p.wobble += p.wobbleSpeed;
+        p.x += Math.sin(p.wobble) * 2;
+        p.angle += p.spin;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.angle);
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = Math.max(0, 1 - frame / maxFrames);
+        if (p.shape === 'rect') {
+          ctx.fillRect(-p.r, -p.r / 2, p.r * 2, p.r);
+        } else {
+          ctx.beginPath();
+          ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+    frame++;
+    if (alive && frame < maxFrames) {
+      requestAnimationFrame(draw);
+    } else {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+  }
+  draw();
+}
+
+// ==================== PASSWORD ====================
+const PW_CORRECT = '5863';
+let pwValue = '';
+
+function pwInput(digit) {
+  if (pwValue.length >= 4) return;
+  pwValue += digit;
+  updatePwDots();
+  if (pwValue.length === 4) {
+    setTimeout(checkPassword, 150);
+  }
+}
+
+function pwDelete() {
+  pwValue = pwValue.slice(0, -1);
+  updatePwDots();
+  document.getElementById('pw-error').textContent = '';
+}
+
+function pwClear() {
+  pwValue = '';
+  updatePwDots();
+  document.getElementById('pw-error').textContent = '';
+}
+
+function updatePwDots() {
+  for (let i = 0; i < 4; i++) {
+    document.getElementById('dot' + i).classList.toggle('filled', i < pwValue.length);
+  }
+}
+
+function checkPassword() {
+  if (pwValue === PW_CORRECT) {
+    showScreen('screen-start');
+  } else {
+    const errEl = document.getElementById('pw-error');
+    errEl.textContent = '비밀번호가 틀렸습니다 🔒';
+    // shake animation restart
+    errEl.style.animation = 'none';
+    errEl.offsetHeight;
+    errEl.style.animation = 'shake .3s ease';
+    pwValue = '';
+    updatePwDots();
+  }
+}
+
+// ==================== SCREEN MANAGEMENT ====================
+function showScreen(id) {
+  const screens = document.querySelectorAll('.screen');
+  const target = document.getElementById(id);
+  screens.forEach(s => {
+    if (s.classList.contains('active')) {
+      s.classList.remove('active');
+      s.classList.add('exit');
+      setTimeout(() => s.classList.remove('exit'), 400);
+    }
+  });
+  setTimeout(() => {
+    target.classList.add('active');
+    target.scrollTop = 0;
+  }, 50);
+}
+
+function goBack(screenId) {
+  showScreen(screenId);
+}
+
+function goHome() {
+  showScreen('screen-password');
+  pwValue = '';
+  updatePwDots();
+  document.getElementById('pw-error').textContent = '';
+}
+
+// ==================== STUDENT SELECTION ====================
+function selectStudent(type, name) {
+  state.student = type;
+  state.studentName = name;
+  buildUnitGrid(type);
+  document.getElementById('units-student-name').textContent = name + '의 단원 선택';
+  document.getElementById('unit-search').value = '';
+  showScreen('screen-units');
+}
+
+function buildUnitGrid(type) {
+  const grid = document.getElementById('unit-grid');
+  grid.innerHTML = '';
+  const units = QUESTIONS[type].units;
+  units.forEach(u => {
+    const btn = document.createElement('button');
+    btn.className = 'btn-unit';
+    btn.dataset.name = u.name;
+    btn.innerHTML = `<span class="unit-icon">${u.icon}</span>${u.name}`;
+    btn.onclick = () => selectUnit(u.id);
+    grid.appendChild(btn);
+  });
+}
+
+function filterUnits(val) {
+  const btns = document.querySelectorAll('.btn-unit');
+  btns.forEach(b => {
+    b.classList.toggle('hidden', !b.dataset.name.includes(val));
+  });
+}
+
+// ==================== UNIT & DIFFICULTY ====================
+function selectUnit(unitId) {
+  state.unit = unitId;
+  const units = QUESTIONS[state.student].units;
+  const unit = units.find(u => u.id === unitId);
+  document.getElementById('diff-unit-name').textContent = unit.icon + ' ' + unit.name;
+  showScreen('screen-difficulty');
+}
+
+function selectDifficulty(diff) {
+  state.difficulty = diff;
+  startQuiz();
+}
+
+// ==================== QUIZ ====================
+function startQuiz() {
+  const units = QUESTIONS[state.student].units;
+  const unit = units.find(u => u.id === state.unit);
+  const pool = unit[state.difficulty === 'easy' ? 'easy' : 'medium'];
+  state.questions = shuffle([...pool]).slice(0, 10);
+  state.currentIdx = 0;
+  state.score = 0;
+  state.wrongAnswers = [];
+  showScreen('screen-quiz');
+  renderQuestion();
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function renderQuestion() {
+  const q = state.questions[state.currentIdx];
+  state.selectedAnswer = null;
+  state.answered = false;
+
+  // Progress
+  const prog = (state.currentIdx + 1) / 10;
+  document.getElementById('progress-fill').style.width = (prog * 100) + '%';
+  document.getElementById('quiz-progress-text').textContent = (state.currentIdx + 1) + ' / 10';
+  document.getElementById('quiz-score-live').textContent = '점수: ' + state.score;
+
+  // Question
+  document.getElementById('question-text').textContent = q.q;
+
+  // Choices - shuffle them
+  const shuffledChoices = shuffle([...q.choices]);
+  const container = document.getElementById('choices-container');
+  container.innerHTML = '';
+  shuffledChoices.forEach(choice => {
+    const btn = document.createElement('button');
+    btn.className = 'btn-choice';
+    btn.textContent = choice;
+    btn.onclick = () => selectChoice(btn, choice);
+    container.appendChild(btn);
+  });
+
+  // Feedback reset
+  const fb = document.getElementById('feedback-area');
+  fb.style.display = 'none';
+  fb.className = 'feedback-area';
+
+  // Buttons
+  document.getElementById('btn-submit').style.display = 'block';
+  document.getElementById('btn-submit').disabled = true;
+  document.getElementById('btn-next').style.display = 'none';
+}
+
+function selectChoice(btn, value) {
+  if (state.answered) return;
+  document.querySelectorAll('.btn-choice').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  state.selectedAnswer = value;
+  document.getElementById('btn-submit').disabled = false;
+}
+
+function submitAnswer() {
+  if (!state.selectedAnswer || state.answered) return;
+  state.answered = true;
+
+  const q = state.questions[state.currentIdx];
+  const correct = state.selectedAnswer === q.a;
+
+  // Disable all choices
+  document.querySelectorAll('.btn-choice').forEach(btn => {
+    btn.disabled = true;
+    if (btn.textContent === q.a) {
+      btn.classList.add('correct');
+    } else if (btn.classList.contains('selected') && !correct) {
+      btn.classList.add('wrong');
+    }
+  });
+
+  const fb = document.getElementById('feedback-area');
+  fb.style.display = 'block';
+
+  if (correct) {
+    state.score++;
+    fb.className = 'feedback-area correct';
+    document.getElementById('feedback-icon').textContent = '✅';
+    const praise = PRAISE[Math.floor(Math.random() * PRAISE.length)];
+    document.getElementById('feedback-msg').textContent = praise;
+    document.getElementById('feedback-msg').className = 'feedback-msg correct';
+    document.getElementById('feedback-courage').style.display = 'none';
+    document.getElementById('feedback-explain').textContent = q.explanation;
+    launchConfetti(false);
+    showPraisePopup(praise);
+  } else {
+    fb.className = 'feedback-area wrong';
+    document.getElementById('feedback-icon').textContent = '❌';
+    document.getElementById('feedback-msg').textContent = '정답은 ' + q.a + ' 이에요';
+    document.getElementById('feedback-msg').className = 'feedback-msg wrong';
+    document.getElementById('feedback-courage').style.display = 'block';
+    document.getElementById('feedback-explain').textContent = q.explanation;
+    state.wrongAnswers.push({ ...q, myAnswer: state.selectedAnswer });
+  }
+
+  document.getElementById('btn-submit').style.display = 'none';
+  document.getElementById('btn-next').style.display = 'block';
+}
+
+function showPraisePopup(text) {
+  const popup = document.getElementById('praise-popup');
+  popup.textContent = text;
+  popup.classList.add('show');
+  setTimeout(() => popup.classList.remove('show'), 1200);
+}
+
+function nextQuestion() {
+  state.currentIdx++;
+  if (state.currentIdx >= 10) {
+    showResults();
+  } else {
+    renderQuestion();
+  }
+}
+
+// ==================== RESULTS ====================
+function showResults() {
+  const score = state.score;
+  const total = 10;
+  document.getElementById('result-score').textContent = score + ' / ' + total;
+
+  let msg;
+  if (score === 10) {
+    msg = '🎉 완벽한 만점! 진정한 천재예요!';
+    launchConfetti(true);
+    setTimeout(() => launchConfetti(true), 800);
+  } else if (score >= 8) {
+    msg = '🌟 훌륭해요! 거의 다 맞았어요!';
+  } else if (score >= 6) {
+    msg = '😊 잘했어요! 조금만 더 노력해요!';
+  } else if (score >= 4) {
+    msg = '😅 괜찮아요! 다시 도전해봐요!';
+  } else {
+    msg = '😢 많이 틀렸어요. 다시 풀어봐요! 💪';
+  }
+
+  document.getElementById('result-msg').textContent = msg;
+
+  // Wrong answers review
+  const reviewEl = document.getElementById('wrong-review');
+  if (state.wrongAnswers.length === 0) {
+    reviewEl.innerHTML = '<div style="text-align:center;font-size:16px;color:#888;padding:16px">틀린 문제가 없어요! 👍</div>';
+  } else {
+    let html = `<div class="wrong-review-title">📝 틀린 문제 다시보기 (${state.wrongAnswers.length}개)</div>`;
+    state.wrongAnswers.forEach((w, i) => {
+      html += `<div class="wrong-item">
+        <div class="wrong-item-q">${i+1}. ${w.q}</div>
+        <div class="wrong-item-ans">✅ 정답: ${w.a}</div>
+        <div class="wrong-item-my">❌ 내 답: ${w.myAnswer}</div>
+        <div class="wrong-item-exp">💡 ${w.explanation}</div>
+      </div>`;
+    });
+    reviewEl.innerHTML = html;
+  }
+
+  showScreen('screen-results');
+}
+
+function retryQuiz() {
+  startQuiz();
+}
+
+// ==================== SERVICE WORKER ====================
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
